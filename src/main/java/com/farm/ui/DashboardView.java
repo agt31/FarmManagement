@@ -8,7 +8,9 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Comparator;
 import java.util.List;
 
@@ -26,16 +28,22 @@ public class DashboardView extends VBox {
         FarmData data = ctx.getFarmData();
         User user = ctx.getCurrentUser();
 
-        Label welcome = new Label("WELCOME BACK, " + user.getFullName().toUpperCase());
+        Label welcome = new Label("WELCOME BACK, " + user.getFullName().toUpperCase(Locale.ENGLISH));
         welcome.getStyleClass().add("page-title");
 
-        String todayStr = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy"));
+        String todayStr = LocalDateTime.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy  |  HH:mm", Locale.ENGLISH));
         Label dateLabel = new Label("Today is " + todayStr);
         dateLabel.getStyleClass().add("page-subtitle");
 
         List<Task> myTasks = data.getTasksFor(user);
-        long pendingCount = myTasks.stream().filter(t -> t.getStatus() != TaskStatus.COMPLETED).count();
-        long completedCount = myTasks.stream().filter(t -> t.getStatus() == TaskStatus.COMPLETED).count();
+        long pendingCount = myTasks.stream()
+                .filter(t -> t.getStatus() != TaskStatus.COMPLETED && t.getStatus() != TaskStatus.REJECTED)
+                .count();
+        long completedCount = myTasks.stream()
+                .filter(t -> t.getStatus() == TaskStatus.COMPLETED
+                        && t.getCompletedAt() != null
+                        && t.getCompletedAt().toLocalDate().equals(LocalDate.now()))
+                .count();
         long activeAlerts = data.getAlerts().stream().filter(a -> !a.isAcknowledged()).count();
 
         InventoryItem lowestFeed = data.getInventory().stream()
@@ -118,21 +126,64 @@ public class DashboardView extends VBox {
                 }
                 Task task = getTableView().getItems().get(getIndex());
                 if (task.getStatus() == TaskStatus.PENDING_APPROVAL && ctx.getCurrentUser().getRole() == Role.ADMIN) {
-                    Button approveBtn = new Button("Approve");
-                    approveBtn.getStyleClass().add("btn-primary");
-                    approveBtn.setOnAction(e -> {
-                        task.approve();
-                        ctx.save();
-                        buildUI();
+                    if (task.getType() == TaskType.AUTO_ORDER) {
+                        Button approveBtn = new Button("Approve Order");
+                        Button rejectBtn = new Button("Reject");
+                        approveBtn.getStyleClass().add("btn-primary");
+                        rejectBtn.getStyleClass().add("btn-danger");
+                        approveBtn.setOnAction(e -> approvePurchaseOrder(task));
+                        rejectBtn.setOnAction(e -> {
+                            task.reject();
+                            ctx.recordAudit("Rejected", "Purchase order", task.getTitle(), "");
+                            if (ctx.save()) buildUI();
+                        });
+                        setGraphic(new HBox(4, approveBtn, rejectBtn));
+                    } else {
+                        Button approveBtn = new Button("Approve");
+                        approveBtn.getStyleClass().add("btn-primary");
+                        approveBtn.setOnAction(e -> {
+                            task.approve();
+                            ctx.recordAudit("Approved", "Task", Integer.toString(task.getTaskId()), task.getTitle());
+                            if (ctx.save()) buildUI();
+                        });
+                        setGraphic(approveBtn);
+                    }
+                } else if (task.getStatus() == TaskStatus.APPROVED
+                        && task.getType() == TaskType.AUTO_ORDER
+                        && ctx.getCurrentUser().getRole() == Role.ADMIN) {
+                    Button receiveBtn = new Button("Receive");
+                    receiveBtn.getStyleClass().add("btn-primary");
+                    receiveBtn.setOnAction(e -> {
+                        try {
+                            ctx.getFarmData().receivePurchaseOrder(
+                                    task, ctx.getCurrentUser(), java.time.LocalDateTime.now());
+                            ctx.recordAudit("Received", "Purchase order", task.getTitle(),
+                                    task.getOrderQuantity() + " " + task.getRelatedItem().getUnit().getSymbol()
+                                            + " from " + task.getOrderSupplier());
+                            if (ctx.save()) buildUI();
+                        } catch (IllegalArgumentException | IllegalStateException | SecurityException ex) {
+                            InputValidation.showError(getScene() == null ? null : getScene().getWindow(), ex.getMessage());
+                        }
                     });
-                    setGraphic(approveBtn);
+                    setGraphic(receiveBtn);
                 } else if (task.getStatus() != TaskStatus.COMPLETED) {
+                    if (task.getStatus() == TaskStatus.REJECTED) {
+                        Label rejected = new Label("Rejected");
+                        rejected.getStyleClass().addAll("badge", "badge-red");
+                        setGraphic(rejected);
+                        return;
+                    }
                     Button doneBtn = new Button("Complete");
                     doneBtn.getStyleClass().add("btn-secondary");
                     doneBtn.setOnAction(e -> {
-                        task.markCompleted();
-                        ctx.save();
-                        buildUI();
+                        try {
+                            ctx.getFarmData().completeTask(
+                                    task, ctx.getCurrentUser(), java.time.LocalDateTime.now());
+                        ctx.recordAudit("Completed", "Task", Integer.toString(task.getTaskId()), task.getTitle());
+                            if (ctx.save()) buildUI();
+                        } catch (IllegalArgumentException | IllegalStateException | SecurityException ex) {
+                            InputValidation.showError(getScene() == null ? null : getScene().getWindow(), ex.getMessage());
+                        }
                     });
                     setGraphic(doneBtn);
                 } else {
@@ -173,6 +224,7 @@ public class DashboardView extends VBox {
             dismiss.getStyleClass().add("btn-secondary");
             dismiss.setOnAction(e -> {
                 alert.acknowledge();
+                ctx.recordAudit("Acknowledged", "Alert", Integer.toString(alert.getAlertId()), alert.getMessage());
                 ctx.save();
                 buildUI();
             });
@@ -199,5 +251,40 @@ public class DashboardView extends VBox {
 
         panel.getChildren().addAll(title, alertList, spacer, staffBox);
         return panel;
+    }
+
+    private void approvePurchaseOrder(Task task) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Approve Purchase Order");
+        dialog.setHeaderText(task.getRelatedItem().getItemName());
+        ButtonType approveType = new ButtonType("Approve Order", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(approveType, ButtonType.CANCEL);
+
+        TextField supplierField = new TextField();
+        supplierField.setPromptText("Supplier name");
+        double suggestedQuantity = Math.max(task.getRelatedItem().getThreshold(),
+                task.getRelatedItem().getThreshold() * 2 - task.getRelatedItem().getInStock());
+        TextField quantityField = new TextField(String.valueOf(suggestedQuantity));
+        VBox fields = new VBox(10,
+                new Label("Supplier"), supplierField,
+                new Label("Order quantity (" + task.getRelatedItem().getUnit().getSymbol() + ")"), quantityField);
+        fields.setPadding(new javafx.geometry.Insets(12));
+        dialog.getDialogPane().setContent(fields);
+
+        dialog.showAndWait().filter(approveType::equals).ifPresent(button -> {
+            try {
+                if (supplierField.getText().trim().isEmpty()) {
+                    throw new IllegalArgumentException("Supplier is required.");
+                }
+                double quantity = InputValidation.parsePositiveDouble(quantityField.getText(), "Order quantity");
+                task.approvePurchaseOrder(supplierField.getText(), quantity);
+                ctx.recordAudit("Approved", "Purchase order", task.getTitle(),
+                        quantity + " " + task.getRelatedItem().getUnit().getSymbol()
+                                + " from " + supplierField.getText().trim());
+                if (ctx.save()) buildUI();
+            } catch (IllegalArgumentException ex) {
+                InputValidation.showError(getScene() == null ? null : getScene().getWindow(), ex.getMessage());
+            }
+        });
     }
 }

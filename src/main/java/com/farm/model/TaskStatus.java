@@ -5,6 +5,7 @@ public enum TaskStatus {
     IN_PROGRESS("In Progress"),
     PENDING_APPROVAL("Pending Approval"),
     APPROVED("Approved"),
+    REJECTED("Rejected"),
     COMPLETED("Completed");
 
     private final String displayName;
