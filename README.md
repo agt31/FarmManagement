@@ -1,14 +1,35 @@
 # Farm Management Application (CS102 - Group g1A)
 
-Object-oriented JavaFX desktop application for livestock, inventory, rations, veterinary care, production, financial analytics, audit logs, and staff management.
+Desktop JavaFX application for managing farm livestock, inventory, rations/paddocks, veterinary treatments, production records, financial analytics, audit logs, and staff duties.
 
-## 1. How to Run (IntelliJ IDEA / VS Code)
-1. Unzip `FarmManagementApp-v5.3.zip`.
-2. Open `FarmManagementApp-v5.3/pom.xml` as a Maven project (JDK 17 or JDK 21).
-3. Run `src/main/java/com/farm/Launcher.java` (or run `mvn javafx:run`).
-4. Run all tests with `mvn test`.
+- **Course:** CS102 (Fall 2026-2027)
+- **Instructor:** Uğur Güdükbay | **TA:** Alireza Dastmalchi Saei
+- **Group g1A (Farmers):** Ali Gökmen Tazearslan (`agt31`), Furkan Aras Kariman, Hashem Raed Hani Ghordlo (`HashemGhordlo`), Ahmet Serhan Görükmez (`AhmetSerhan25`)
 
-### Default Demo Accounts (Password: `1234`)
+---
+
+## Dependencies
+- **JDK:** 17 or 21 (`maven.compiler.source` and `target` set to `17`)
+- **Build Tool:** Apache Maven 3.8+
+- **JavaFX:** `javafx-controls` & `javafx-graphics` `21.0.2` (loaded via `javafx-maven-plugin:0.0.8`)
+- **JSON:** `com.google.code.gson:gson:2.11.0`
+- **Testing:** `org.junit.jupiter:junit-jupiter:5.11.4` & `maven-surefire-plugin:3.5.2`
+- **Email Service (optional local run):** Node.js 18+ (`email-service/`)
+
+---
+
+## How to Run
+1. Clone the repository and open `pom.xml` as a Maven project in IntelliJ IDEA or VS Code (JDK 17 or 21).
+2. Run `src/main/java/com/farm/Launcher.java`, or run in terminal:
+   ```bash
+   mvn javafx:run
+   ```
+3. Run unit tests (when `src/test/` is included):
+   ```bash
+   mvn test
+   ```
+
+### Demo Accounts (Password: `1234`)
 | Role | Username | Password |
 |------|----------|----------|
 | Admin | `gokmen` | `1234` |
@@ -18,20 +39,15 @@ Object-oriented JavaFX desktop application for livestock, inventory, rations, ve
 
 ---
 
-## 2. Online Cloud JSON Sync (Firebase Realtime Database + Gson)
-The application uses **Gson** to serialize `FarmData` and syncs automatically to **Firebase Realtime Database** (with local JSON backup caching and a **Sync Cloud Data** button in the sidebar).
-
-1. Go to [Firebase Console](https://console.firebase.google.com/) and create a free project.
-2. Open **Build -> Realtime Database -> Create Database** and choose **Start in test mode**.
-3. Copy the database URL (e.g. `https://your-project-default-rtdb.europe-west1.firebasedatabase.app`).
-4. Paste it either in the in-app **Cloud & Email Settings** dialog or into `src/main/resources/com/farm/persistence/cloud-config.properties`:
-   ```properties
-   firebase.database.url=https://your-project-default-rtdb.europe-west1.firebasedatabase.app
-   ```
-5. Rebuild & run. The sidebar badge will turn green (**Cloud: Firebase Online**).
+## Cloud Sync & Email Service Setup
+- **Firebase Realtime Database:** `FarmData` is serialized with Gson and synced to Firebase Realtime Database alongside a local JSON backup. Set your database URL in **Cloud & Email Settings** inside the app or in `src/main/resources/com/farm/persistence/cloud-config.properties` (`firebase.database.url=...`).
+- **Password Reset Email Service:** `ResetPasswordView` sends 6-digit recovery codes through the Node.js service in `email-service/`. Set the Render URL or `http://localhost:10000` in **Cloud & Email Settings** or `src/main/resources/com/farm/persistence/email-service.properties`.
 
 ---
 
-## 3. Password Reset Email Service (`email-service/`)
-`ResetPasswordView` sends 6-digit recovery codes (10-minute expiry, 5 attempts) to the Node.js service in `email-service/`.
-Configure the deployed Render URL or local test URL (`http://localhost:10000`) via **Cloud & Email Settings** or `src/main/resources/com/farm/persistence/email-service.properties`.
+## Project Logs
+- [Meeting Logs](group/meetingslog.md)
+- [Personal Log — Ali Gökmen Tazearslan](group/ali_log.md)
+- [Personal Log — Furkan Aras Kariman](group/furkan_log.md)
+- [Personal Log — Hashem Raed Hani Ghordlo](group/hashem_log.md)
+- [Personal Log — Ahmet Serhan Görükmez](group/ahmet_serhan_log.md)
