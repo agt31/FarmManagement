@@ -1,6 +1,6 @@
 # Personal Log — Furkan Aras Kariman
 
-**Group:** g1A (Farmers)
+**Group:** g1A (Farmers) | **GitHub:** `furkanaraskariman`
 
 ### Work Log
 
