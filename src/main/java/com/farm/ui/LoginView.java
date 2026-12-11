@@ -1,6 +1,7 @@
 package com.farm.ui;
 
 import com.farm.model.User;
+import com.farm.persistence.JsonDataStore;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -9,19 +10,26 @@ import javafx.scene.layout.VBox;
 
 public class LoginView extends StackPane {
     private final AppContext ctx;
+    private final JsonDataStore localStore;
 
     public LoginView(AppContext ctx) {
+        this(ctx, null);
+    }
+
+    public LoginView(AppContext ctx, JsonDataStore localStore) {
         this.ctx = ctx;
+        this.localStore = localStore;
         buildUI();
     }
 
     private void buildUI() {
+        getChildren().clear();
         setStyle("-fx-background-color: #121314;");
 
         VBox card = new VBox(14);
         card.getStyleClass().add("card");
-        card.setMaxWidth(400);
-        card.setMaxHeight(360);
+        card.setMaxWidth(410);
+        card.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         card.setPadding(new Insets(32));
         card.setAlignment(Pos.CENTER_LEFT);
 
@@ -34,6 +42,11 @@ public class LoginView extends StackPane {
         subtitle.getStyleClass().add("brand-subtitle");
         subtitle.setMaxWidth(Double.MAX_VALUE);
         subtitle.setAlignment(Pos.CENTER);
+
+        Label modeBadge = new Label(ctx.getStorageLabel());
+        modeBadge.getStyleClass().addAll("badge", ctx.isCloudEnabled() ? "badge-green" : "badge-gray");
+        VBox badgeWrap = new VBox(modeBadge);
+        badgeWrap.setAlignment(Pos.CENTER);
 
         Label userLabel = new Label("USERNAME");
         userLabel.getStyleClass().add("field-label");
@@ -58,6 +71,15 @@ public class LoginView extends StackPane {
         forgotBtn.setMaxWidth(Double.MAX_VALUE);
         forgotBtn.setOnAction(e -> ctx.navigateToResetPassword());
 
+        Button settingsBtn = new Button("Cloud & Email Settings");
+        settingsBtn.getStyleClass().add("link-button");
+        settingsBtn.setMaxWidth(Double.MAX_VALUE);
+        settingsBtn.setOnAction(e -> {
+            if (localStore != null) {
+                new CloudSettingsModal(ctx, localStore, this::buildUI).showAndWait();
+            }
+        });
+
         Runnable handleLogin = () -> {
             String u = usernameField.getText();
             String p = passwordField.getText();
@@ -65,6 +87,8 @@ public class LoginView extends StackPane {
             if (authenticated != null) {
                 errorLabel.setVisible(false);
                 ctx.setCurrentUser(authenticated);
+                ctx.recordAudit("Login", "Session", authenticated.getUserId(), "");
+                ctx.save();
                 ctx.navigateToMainApp();
             } else {
                 errorLabel.setText("Invalid username or password.");
@@ -73,15 +97,17 @@ public class LoginView extends StackPane {
         };
 
         loginBtn.setOnAction(e -> handleLogin.run());
+        usernameField.setOnAction(e -> passwordField.requestFocus());
         passwordField.setOnAction(e -> handleLogin.run());
 
         card.getChildren().addAll(
-                title, subtitle,
+                title, subtitle, badgeWrap,
                 new VBox(6, userLabel, usernameField),
                 new VBox(6, passLabel, passwordField),
                 errorLabel,
                 loginBtn,
-                forgotBtn
+                forgotBtn,
+                settingsBtn
         );
 
         getChildren().add(card);

@@ -32,8 +32,10 @@ public class AutomationEngine {
 
         if (t.isQuarantined() && t.getAnimal() != null) {
             Zone quarantineZone = farmData.findQuarantineZone(t.getAnimal().getSpecies());
-            if (quarantineZone != null && !t.getAnimal().isQuarantined()) {
-                t.getAnimal().moveToZone(quarantineZone);
+            if (!t.getAnimal().isQuarantined()
+                    && (quarantineZone == null || !t.getAnimal().moveToZone(quarantineZone))) {
+                createAlert("Quarantine required but no compatible space is available for animal "
+                        + t.getAnimal().getTagId(), Severity.CRITICAL);
             }
             createAlert("Quarantine Active: Animal " + t.getAnimal().getTagId()
                     + " isolated (" + t.getDiagnosis() + ")", Severity.WARNING);
@@ -48,6 +50,7 @@ public class AutomationEngine {
     public void generateDutyTasks(LocalDateTime now) {
         if (farmData == null) return;
         for (Duty duty : farmData.getDuties()) {
+            if (duty.getAssignedUser() == null) continue;
             if (duty.isDue(now)) {
                 String areas = duty.getResponsibleAreas().stream()
                         .map(Zone::getName)
@@ -70,6 +73,26 @@ public class AutomationEngine {
         }
     }
 
+    public void generateTreatmentTasks(LocalDateTime now) {
+        if (farmData == null) return;
+        for (TreatmentPlan plan : farmData.getTreatmentPlans()) {
+            if (!plan.isDue(now) || plan.getAnimal() == null || plan.getProtocol() == null) continue;
+            Task task = new Task(
+                    farmData.nextTaskId(),
+                    "Treatment dose - " + plan.getAnimal().getTagId()
+                            + " (" + plan.getProtocol().getProtocolName() + ")",
+                    TaskType.MEDICAL,
+                    plan.getAssignedTo(),
+                    plan.getNextDueAt(),
+                    TaskStatus.SCHEDULED,
+                    plan.getProtocol().getDefaultMed()
+            );
+            task.setTreatmentPlanId(plan.getPlanId());
+            farmData.getTasks().add(task);
+            plan.markTaskScheduled(task.getTaskId());
+        }
+    }
+
     public Alert createAlert(String msg, Severity s) {
         Alert alert = new Alert(farmData.nextAlertId(), msg, s);
         farmData.getAlerts().add(alert);
@@ -79,7 +102,8 @@ public class AutomationEngine {
     public Task createAutoOrderTask(InventoryItem i) {
         boolean alreadyExists = farmData.getTasks().stream().anyMatch(t ->
                 t.getType() == TaskType.AUTO_ORDER
-                        && t.getStatus() == TaskStatus.PENDING_APPROVAL
+                        && (t.getStatus() == TaskStatus.PENDING_APPROVAL
+                        || t.getStatus() == TaskStatus.APPROVED)
                         && t.getRelatedItem() != null
                         && t.getRelatedItem().getItemName().equalsIgnoreCase(i.getItemName()));
 

@@ -16,7 +16,9 @@ public class Admin extends User {
                 "Rations",
                 "Veterinary",
                 "Yield Analytics",
-                "Staff & Admin"
+                "Staff & Admin",
+                "Audit Log",
+                "Production"
         );
     }
 }

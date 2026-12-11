@@ -3,7 +3,8 @@ package com.farm.model;
 public enum UnitType {
     KG("kg"),
     L("L"),
-    ML("ml");
+    ML("ml"),
+    PCS("pcs");
 
     private final String symbol;
 

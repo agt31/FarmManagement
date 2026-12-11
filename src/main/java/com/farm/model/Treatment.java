@@ -4,7 +4,7 @@ import java.time.LocalDate;
 
 public class Treatment {
     private Animal animal;
-    private DiagnosisType diagnosis;
+    private String diagnosis;
     private HealthStatus healthStatus;
     private InventoryItem assignedMed;
     private double dosageMl;
@@ -14,8 +14,14 @@ public class Treatment {
 
     public Treatment(Animal animal, DiagnosisType diagnosis, HealthStatus healthStatus,
                      InventoryItem assignedMed, double dosageMl, boolean quarantined, LocalDate date) {
+        this(animal, diagnosis == null ? null : diagnosis.toString(),
+                healthStatus, assignedMed, dosageMl, quarantined, date);
+    }
+
+    public Treatment(Animal animal, String diagnosis, HealthStatus healthStatus,
+                     InventoryItem assignedMed, double dosageMl, boolean quarantined, LocalDate date) {
         this.animal = animal;
-        this.diagnosis = diagnosis;
+        this.diagnosis = DiagnosisType.normalize(diagnosis);
         this.healthStatus = healthStatus;
         this.assignedMed = assignedMed;
         this.dosageMl = dosageMl;
@@ -35,19 +41,38 @@ public class Treatment {
 
     public void executeTreatment() {
         if (executed) return;
+        if (!Double.isFinite(dosageMl) || dosageMl < 0) {
+            throw new IllegalArgumentException("Dosage must be a finite non-negative number.");
+        }
+        if (assignedMed != null && assignedMed.getUnit() != UnitType.ML) {
+            throw new IllegalArgumentException("Treatment medication stock must be measured in milliliters.");
+        }
+        if (assignedMed != null && dosageMl <= 0) {
+            throw new IllegalArgumentException("A positive dosage is required when medication is selected.");
+        }
         if (assignedMed != null && dosageMl > 0) {
+            if (assignedMed.getInStock() < dosageMl) {
+                throw new IllegalStateException("Insufficient medication stock for this treatment.");
+            }
             assignedMed.adjustStock(dosageMl, false);
         }
-        if (animal != null && diagnosis != null) {
-            animal.setActiveHealthIssue(diagnosis);
+        if (animal != null) {
+            if (healthStatus == HealthStatus.HEALTHY) {
+                animal.setActiveHealthIssue(DiagnosisType.NO_ISSUE);
+            } else if (diagnosis != null) {
+                animal.setActiveHealthIssue(diagnosis);
+            }
         }
         this.executed = true;
     }
 
     public Animal getAnimal() { return animal; }
-    public DiagnosisType getDiagnosis() { return diagnosis; }
+    public void setAnimal(Animal animal) { this.animal = animal; }
+    public String getDiagnosis() { return DiagnosisType.normalize(diagnosis); }
+    public void setDiagnosis(String diagnosis) { this.diagnosis = DiagnosisType.normalize(diagnosis); }
     public HealthStatus getHealthStatus() { return healthStatus; }
     public InventoryItem getAssignedMed() { return assignedMed; }
+    public void setAssignedMed(InventoryItem assignedMed) { this.assignedMed = assignedMed; }
     public double getDosageMl() { return dosageMl; }
     public boolean isQuarantined() { return quarantined; }
     public void setQuarantined(boolean quarantined) { this.quarantined = quarantined; }

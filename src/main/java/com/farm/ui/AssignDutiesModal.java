@@ -20,8 +20,6 @@ public class AssignDutiesModal extends Stage {
 
     public AssignDutiesModal(AppContext ctx) {
         this.ctx = ctx;
-        initModality(Modality.APPLICATION_MODAL);
-        setTitle("Assign Duties");
         buildUI();
     }
 
@@ -124,7 +122,14 @@ public class AssignDutiesModal extends Stage {
             User selectedUser = empBox.getValue();
             if (selectedUser == null) return;
 
-            Duty duty = new Duty(selectedUser, dutyTypeBox.getValue(), intervalSpinner.getValue(), LocalDateTime.now());
+            int hours = 12;
+            try {
+                intervalSpinner.commitValue();
+                if (intervalSpinner.getValue() != null) hours = intervalSpinner.getValue();
+            } catch (Exception ignored) {
+                hours = intervalSpinner.getValue() != null ? intervalSpinner.getValue() : 12;
+            }
+            Duty duty = new Duty(selectedUser, dutyTypeBox.getValue(), hours, LocalDateTime.now());
             zoneCheckBoxes.forEach((zone, cb) -> {
                 if (cb.isSelected()) {
                     duty.assignArea(zone);
@@ -132,6 +137,8 @@ public class AssignDutiesModal extends Stage {
             });
             ctx.getFarmData().getDuties().add(duty);
             ctx.getFarmData().getEngine().generateDutyTasks(LocalDateTime.now());
+            ctx.recordAudit("Assigned", "Duty", duty.getDutyType().toString(),
+                    selectedUser.getUsername() + ", every " + duty.getRepeatIntervalHours() + " hours");
             ctx.save();
             close();
         });
@@ -139,10 +146,7 @@ public class AssignDutiesModal extends Stage {
         footer.getChildren().addAll(cancelBtn, saveBtn);
         root.getChildren().addAll(title, columns, footer);
 
-        Scene scene = new Scene(root, 660, 440);
-        URL css = getClass().getResource("/com/farm/ui/application.css");
-        if (css != null) scene.getStylesheets().add(css.toExternalForm());
-        setScene(scene);
+        InputValidation.configureModal(this, ctx.getPrimaryWindow(), "Assign Duties", root, 690, 510);
     }
 
     private Label subHeader(String text) {

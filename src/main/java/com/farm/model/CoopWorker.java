@@ -13,7 +13,8 @@ public class CoopWorker extends User {
                 "Dashboard",
                 "Livestock",
                 "Inventory",
-                "Rations"
+                "Rations",
+                "Production"
         );
     }
 }

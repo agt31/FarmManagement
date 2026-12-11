@@ -13,7 +13,8 @@ public class CattleHandler extends User {
                 "Dashboard",
                 "Livestock",
                 "Inventory",
-                "Rations"
+                "Rations",
+                "Production"
         );
     }
 }

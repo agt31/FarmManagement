@@ -8,6 +8,7 @@
     -fx-text-fill: #e5e7eb;
 }
 
+/* Sidebar */
 .sidebar {
     -fx-background-color: #181a1b;
     -fx-border-color: #26292b;
@@ -50,6 +51,7 @@
     -fx-background-radius: 8;
 }
 
+/* Cards and Panels */
 .card {
     -fx-background-color: #1b1d1f;
     -fx-border-color: #2c3034;
@@ -74,6 +76,7 @@
     -fx-padding: 16;
 }
 
+/* Headings */
 .page-title {
     -fx-font-size: 24px;
     -fx-font-weight: bold;
@@ -103,6 +106,7 @@
     -fx-text-fill: #f59e0b;
 }
 
+/* Inputs */
 .text-field, .password-field, .combo-box, .spinner, .date-picker {
     -fx-background-color: #26292c;
     -fx-text-fill: #f3f4f6;
@@ -138,6 +142,7 @@
     -fx-background-color: #1c3829;
 }
 
+/* Buttons */
 .btn-primary {
     -fx-background-color: #16a34a;
     -fx-text-fill: #ffffff;
@@ -188,6 +193,7 @@
     -fx-text-fill: #4ade80;
 }
 
+/* Badges */
 .badge {
     -fx-padding: 3 10 3 10;
     -fx-background-radius: 12;
@@ -203,6 +209,7 @@
 .badge-purple { -fx-background-color: #4338ca; }
 .badge-gray   { -fx-background-color: #4b5563; }
 
+/* TableView */
 .table-view {
     -fx-background-color: #1b1d1f;
     -fx-border-color: #2c3034;
@@ -248,4 +255,82 @@
 
 .check-box, .radio-button {
     -fx-text-fill: #e5e7eb;
+}
+
+/* ScrollPane & Health Condition Rows */
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.condition-row {
+    -fx-background-color: #23272a;
+    -fx-border-color: #30353a;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
+    -fx-padding: 8 10 8 10;
+}
+
+/* Modal ScrollPane - prevents any white edges */
+.modal-scroll {
+    -fx-background-color: #1b1d1f;
+    -fx-background: #1b1d1f;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.modal-scroll > .viewport {
+    -fx-background-color: #1b1d1f;
+}
+
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: #181a1b;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #3a3f45;
+    -fx-background-radius: 6;
+}
+
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+/* Native JavaFX Dialogs & Alerts (Dark Theme) */
+.dialog-pane.dark-dialog {
+    -fx-background-color: #1b1d1f;
+}
+
+.dialog-pane.dark-dialog > .content.label,
+.dialog-pane.dark-dialog .label {
+    -fx-text-fill: #e5e7eb;
+}
+
+.dialog-pane.dark-dialog:header .header-panel {
+    -fx-background-color: #222528;
+}
+
+.dialog-pane.dark-dialog:header .header-panel .label {
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane.dark-dialog .button-bar .button {
+    -fx-background-color: #32363a;
+    -fx-text-fill: #e5e7eb;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+}
+
+.dialog-pane.dark-dialog .button-bar .button:default {
+    -fx-background-color: #16a34a;
+    -fx-text-fill: #ffffff;
 }

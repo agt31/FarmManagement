@@ -35,11 +35,15 @@ public class Duty {
     }
 
     public User getAssignedUser() { return assignedUser; }
+    public void setAssignedUser(User assignedUser) { this.assignedUser = assignedUser; }
     public DutyType getDutyType() { return dutyType; }
     public int getRepeatIntervalHours() { return repeatIntervalHours; }
     public List<Zone> getResponsibleAreas() {
         if (responsibleAreas == null) responsibleAreas = new ArrayList<>();
         return responsibleAreas;
+    }
+    public void setResponsibleAreas(List<Zone> responsibleAreas) {
+        this.responsibleAreas = responsibleAreas == null ? new ArrayList<>() : new ArrayList<>(responsibleAreas);
     }
     public LocalDateTime getNextDue() { return nextDue; }
 }
